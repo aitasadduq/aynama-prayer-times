@@ -19,7 +19,7 @@ settings:
     # is on so a value that crosses from the widget extension into the domain has to say so.
     SWIFT_STRICT_CONCURRENCY: complete
     ENABLE_USER_SCRIPT_SANDBOXING: YES
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: EWVGJBMLBX
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
@@ -55,7 +55,7 @@ targets:
           # AynamaStore falls back to its app-private container with the warning it logs. That
           # is fine for the app alone and is exactly what blocks testing the widget extension
           # against real shared profiles — the first thing that needs a DEVELOPMENT_TEAM.
-          CODE_SIGNING_ALLOWED: NO
+          "CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]": NO
     info:
       path: App/Info.plist
       properties:

@@ -43,6 +43,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -114,6 +115,11 @@ private fun HijriOffsetSelector(selected: Int, onSelect: (Int) -> Unit) {
         }
     }
 }
+
+@Composable
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    unfocusedBorderColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -196,6 +202,7 @@ internal fun ProfileFormSheet(
                     label = { Text("Name") },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
+                    colors = fieldColors(),
                 )
 
                 Spacer(Modifier.height(12.dp))
@@ -380,6 +387,7 @@ private fun LocationSection(
             label = { Text("City or location") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            colors = fieldColors(),
         )
 
         if (suggestions.isNotEmpty()) {
@@ -447,6 +455,7 @@ private fun CalculationMethodPicker(
             readOnly = true,
             label = { Text("Calculation method") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+            colors = fieldColors(),
             modifier = Modifier
                 .fillMaxWidth()
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),

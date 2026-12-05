@@ -340,7 +340,7 @@ Never on this list: coloured left borders, cards per row, or row background fill
 
 - There is one page per profile, in creation order (there's no reordering UI yet).
 - There's no add page. A saffron **Add profile** FAB at the bottom right opens the profile sheet in place (§21).
-- The FAB floats above the bottom edge beside the profile dots. On iOS, the complete timeline fits above those controls on compact phones; Android's FAB overlap remains an open finding (DS37).
+- The FAB floats just above the bottom edge beside the profile dots: on Android its bottom sits 16 dp above the navigation bar, level with the dots. On iOS, the complete timeline fits above those controls on compact phones.
 - Dots sit under the pager, one per profile. The selected dot is 8 dp `saffron`; the others are 5 dp at 30% of the foreground, 6 dp apart.
 - The whole screen takes the active page's phase surface. Paging between profiles in different phases cross-fades over 3 s.
 - Paging never changes the structure; only the times, labels and surface change.
@@ -1128,6 +1128,8 @@ Squares, not circles. That keeps clear of circular-ring territory (§10) and rea
 
 A `ModalBottomSheet` that opens **fully expanded**. The fields scroll, and Save and Delete stay pinned below them. It replaced the architecture plan's original full-screen flow (§21).
 
+iOS uses the same fields in the same order, with no section headings and no manual coordinate entry. Only the look is native: a grouped form with Liquid Glass chrome, Cancel and Save in the navigation bar, and segmented controls for the Asr school and Hijri adjustment.
+
 ```
 New profile                                      ← display-md ("Edit profile" when editing)
 [ Name                                     ]     ← outlined field; empty, no length limit
@@ -1152,7 +1154,7 @@ Shifts the Hijri date and Ramadan for local moon sighting. …
 - **"Use current location"** asks for approximate location and fills in the device's last known position. It is a one-time fill: it doesn't create a GPS profile that follows the device.
 - **"Change"** reopens an empty search (PR #15 M5).
 
-**Location labels.** City search and current-location selection show and save "City, Country". Reverse-geocode a device fix to name it. Fall back to a named district or region when a city is unavailable. Coordinates remain internal calculation data, except in the explicitly expanded manual-coordinate editor on iOS. A failed lookup never reveals coordinates or prevents saving a valid location.
+**Location labels.** City search and current-location selection show and save "City, Country". Reverse-geocode a device fix to name it. Fall back to a named district or region when a city is unavailable. Coordinates remain internal calculation data and are never typed or shown. A failed lookup never reveals coordinates or prevents saving a valid location.
 
 **Calculation method.** A dropdown listing Muslim World League, ISNA, Umm al-Qurā, Egyptian, Karachi, Dubai, Moon Sighting Committee, Kuwait, Qatar and Singapore. The default is Muslim World League. The architecture plan's default was ISNA, and it planned a short description for each method.
 
@@ -1727,7 +1729,7 @@ Where the shipped Android app stands against this document's rules. Each gap has
 | §5 — Maghrib holds until an after-midnight Isha | ✗ Near the June solstice at about 50°N and up, Isha shows as current from about 1 AM. | DS31 |
 | §16 — the Tracker shows the prayers marked on Home | ✗ Marks on other profile pages never reach it. | DS34 |
 | §15 — rows show the current alert time | ✗ They show the time from when the screen opened. | DS35 |
-| §21 — the FAB stays clear of the content | ? It likely covers part of the Isha time on shorter phones. | DS37 |
+| §21 — the FAB stays clear of the content | ? Lowered beside the dots; not yet checked on the shortest phones. | DS37 |
 
 ✗ = breach · ~ = partial · ? = unverified or needs a decision
 

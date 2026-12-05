@@ -6,6 +6,7 @@ final class ProfileFlowUITests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["AYNAMA_UI_TEST_STORE"] = UUID().uuidString
+        app.launchEnvironment["AYNAMA_TEST_PLACES"] = "1"
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.buttons["Create profile"].waitForExistence(timeout: 10))
@@ -18,11 +19,19 @@ final class ProfileFlowUITests: XCTestCase {
         XCTAssertTrue(nameField.waitForExistence(timeout: 5))
         nameField.tap()
         nameField.typeText(name)
-        app.buttons["Enter coordinates"].tap()
-        app.textFields["profile-latitude"].tap()
-        app.textFields["profile-latitude"].typeText("21.4225")
-        app.textFields["profile-longitude"].tap()
-        app.textFields["profile-longitude"].typeText("39.8262")
+        chooseCity(app)
+    }
+
+    @MainActor
+    private func chooseCity(_ app: XCUIApplication) {
+        let city = app.textFields["profile-city"]
+        city.tap()
+        city.typeText("Makkah")
+        let result = app.buttons["Makkah, Saudi Arabia"]
+        XCTAssertTrue(result.waitForExistence(timeout: 5))
+        result.tap()
+        XCTAssertEqual(app.staticTexts["profile-location-name"].label, "Makkah, Saudi Arabia")
+        XCTAssertTrue(app.buttons["Change"].exists)
     }
 
     @MainActor
@@ -63,7 +72,7 @@ final class ProfileFlowUITests: XCTestCase {
     }
 
     @MainActor
-    func testSaveRequiresANameAndValidCoordinates() {
+    func testSaveRequiresANameAndALocation() {
         let app = launchApp()
         app.buttons["Create profile"].tap()
         let save = app.buttons["Save"]
@@ -72,12 +81,12 @@ final class ProfileFlowUITests: XCTestCase {
         app.textFields["profile-name"].tap()
         app.textFields["profile-name"].typeText("Home")
         XCTAssertFalse(save.isEnabled)
-        app.buttons["Enter coordinates"].tap()
-        app.textFields["profile-latitude"].tap()
-        app.textFields["profile-latitude"].typeText("91")
-        app.textFields["profile-longitude"].tap()
-        app.textFields["profile-longitude"].typeText("39.8262")
-        XCTAssertFalse(save.isEnabled)
+        chooseCity(app)
+        XCTAssertTrue(save.isEnabled)
+        XCTAssertFalse(app.buttons["Enter coordinates"].exists)
+        app.buttons["Change"].tap()
+        XCTAssertTrue(app.textFields["profile-city"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Use current location"].exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["Create profile"].waitForExistence(timeout: 5))
     }

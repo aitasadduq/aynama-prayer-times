@@ -30,9 +30,22 @@ private struct NeutralSurface: ViewModifier {
     }
 }
 
+private struct FieldBox: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    func body(content: Content) -> some View {
+        let palette = NeutralPalette(scheme: scheme)
+        content
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(palette.foreground.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(palette.muted, lineWidth: 1))
+    }
+}
+
 extension View {
     func neutralSurface() -> some View { modifier(NeutralSurface()) }
     func adaptiveSheet(_ detents: Set<PresentationDetent>) -> some View { modifier(AdaptiveSheet(detents: detents)) }
+    func fieldBox() -> some View { modifier(FieldBox()) }
 }
 
 extension EnvironmentValues {
