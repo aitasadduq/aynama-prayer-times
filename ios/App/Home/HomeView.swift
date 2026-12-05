@@ -12,7 +12,6 @@ struct HomeView: View {
     @State private var model = HomeModel()
     @State private var isPresentingNewProfile = false
     @State private var pagerSelection: Int64?
-    @State private var target: PrayerMarkTarget?
     @State private var saveError = false
     @State private var restoreAfterResize: Int64?
     @Environment(\.isWideLayout) private var isWide
@@ -31,7 +30,7 @@ struct HomeView: View {
             } else {
                 TabView(selection: $pagerSelection) {
                     ForEach(model.pages) { page in
-                        ProfilePageView(page: page, now: model.now) { target = $0 }
+                        ProfilePageView(page: page)
                             .tag(Optional(page.id))
                     }
                 }
@@ -45,7 +44,6 @@ struct HomeView: View {
         .sheet(isPresented: $isPresentingNewProfile) {
             ProfileFormSheet { create($0) }
         }
-        .sheet(item: $target) { PrayerMarkSheet(target: $0) }
         .alert("Couldn't save the profile", isPresented: $saveError) { Button("OK", role: .cancel) {} }
         .onAppear { model.start(); showRequestedProfile() }
         .onDisappear { model.stop() }
@@ -139,8 +137,6 @@ struct HomeView: View {
 
 private struct ProfilePageView: View {
     let page: ProfilePage
-    let now: Date
-    let onMark: (PrayerMarkTarget) -> Void
     @ScaledMetric(relativeTo: .footnote) private var headerSize: CGFloat = 13
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 72
     @ScaledMetric(relativeTo: .title) private var subtitleSize: CGFloat = 32
@@ -175,12 +171,7 @@ private struct ProfilePageView: View {
                                      prayerName: state.countdownPrayerName, prayerTime: state.countdownPrayerTime,
                                      surface: surface, metrics: metrics)
             let ribbon = PrayerRibbon(rows: state.ribbonRows, surface: surface,
-                                      rowHeight: metrics.rowHeight, fontSize: metrics.rowFont,
-                                      markFontSize: metrics.markFont, scale: metrics.scale) { prayer in
-                if let day = PrayerSchedule.latestPrayerDay(prayer, profile: state.profile, now: now) {
-                    onMark(PrayerMarkTarget(profile: state.profile, prayer: prayer, date: day))
-                }
-            }
+                                      rowHeight: metrics.rowHeight, fontSize: metrics.rowFont, scale: metrics.scale)
             let qaza = Group {
                 if outstanding > 0 {
                     Text("\(outstanding) outstanding Qaḍā")
@@ -256,6 +247,7 @@ private struct EmptyProfilesView: View {
     let onCreate: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            Text("🕋").font(.system(size: 44)).accessibilityHidden(true)
             Text("Set up your first prayer profile").font(AynamaFont.displayMD)
             Text("Add a location to see accurate prayer times.").font(AynamaFont.bodyLG)
                 .foregroundStyle(AynamaColor.parchmentMuted)

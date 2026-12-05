@@ -35,7 +35,8 @@ final class DesignParityUITests: XCTestCase {
     @MainActor
     func testScreenshotsAndNativeNavigation() {
         let app = launch()
-        for title in ["Prayers", "Qibla", "Tracker", "Settings"] { XCTAssertTrue(app.tabBars.buttons[title].exists) }
+        for title in ["Prayers", "Qibla", "Settings"] { XCTAssertTrue(app.tabBars.buttons[title].exists) }
+        XCTAssertFalse(app.tabBars.buttons["Tracker"].exists)
         XCTAssertTrue(app.buttons["New profile"].isHittable)
         assertPrayerListFits(app)
         capture(app, "01-prayers-light")
@@ -43,9 +44,6 @@ final class DesignParityUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Qibla"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Bearing from true north"].exists)
         capture(app, "02-qibla-light")
-        app.tabBars.buttons["Tracker"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
-        capture(app, "03-tracker-light")
         app.tabBars.buttons["Settings"].tap()
         XCTAssertTrue(app.staticTexts["Profiles"].waitForExistence(timeout: 5))
         capture(app, "04-settings-light")
@@ -84,9 +82,6 @@ final class DesignParityUITests: XCTestCase {
     func testDarkScreenshots() {
         let app = launch(dark: true)
         capture(app, "08-prayers-dark")
-        app.tabBars.buttons["Tracker"].tap()
-        XCTAssertTrue(app.staticTexts["Today"].waitForExistence(timeout: 5))
-        capture(app, "09-tracker-dark")
         app.tabBars.buttons["Settings"].tap()
         XCTAssertTrue(app.staticTexts["Profiles"].waitForExistence(timeout: 5))
         capture(app, "10-settings-dark")
@@ -119,23 +114,12 @@ final class DesignParityUITests: XCTestCase {
     }
 
     @MainActor
-    func testPrayerMarkPersistsAndPastPrayersCannotBeMarkedOnTime() {
-        let store = UUID().uuidString
-        let app = launch(store: store)
-        app.tabBars.buttons["Tracker"].tap()
-        let fajr = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Fajr,")).firstMatch
+    func testTappingPrayerRowDoesNothing() {
+        let app = launch()
+        let fajr = app.staticTexts["Fajr"].firstMatch
         XCTAssertTrue(fajr.waitForExistence(timeout: 5))
         fajr.tap()
-        capture(app, "14-prayer-mark-sheet")
-        XCTAssertTrue(app.buttons["I prayed this"].waitForExistence(timeout: 5))
-        XCTAssertEqual(app.buttons.matching(identifier: "I prayed this").count, 1)
-        XCTAssertFalse(app.buttons["I prayed this"].isEnabled)
-        app.buttons["I didn't pray this"].tap()
-        XCTAssertTrue(app.staticTexts["2 prayers outstanding"].waitForExistence(timeout: 5))
-        app.terminate()
-        app.launch()
-        app.tabBars.buttons["Tracker"].tap()
-        XCTAssertTrue(app.staticTexts["2 prayers outstanding"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["I prayed this"].waitForExistence(timeout: 1))
     }
 
     @MainActor

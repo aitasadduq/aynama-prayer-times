@@ -38,10 +38,6 @@ struct AppRootView: View {
                 .toolbarColorScheme(chrome.scheme, for: .tabBar)
                 .toolbarBackground(.visible, for: .tabBar)
                 .tabItem { Label("Qibla", systemImage: tab == 1 ? "location.fill" : "location").symbolVariant(.none) }.tag(1)
-            NavigationStack { TrackerView() }
-                .toolbarColorScheme(chrome.scheme, for: .tabBar)
-                .toolbarBackground(.visible, for: .tabBar)
-                .tabItem { Label("Tracker", systemImage: "calendar").symbolVariant(.none) }.tag(2)
             SettingsContainer(isWide: sizeClass == .regular)
                 .toolbarColorScheme(chrome.scheme, for: .tabBar)
                 .toolbarBackground(.visible, for: .tabBar)
