@@ -19,7 +19,7 @@ final class SurfaceContrastTests: XCTestCase {
     func testNativeLabelsAndAccentsMeetAAInBothAppearances() {
         for scheme in [ColorScheme.light, .dark] {
             let palette = NeutralPalette(scheme: scheme)
-            for foreground in [palette.foreground, palette.muted, palette.accent] {
+            for foreground in [palette.foreground, palette.muted, palette.accent, palette.destructive] {
                 XCTAssertGreaterThanOrEqual(contrast(foreground, palette.background), 4.5, "\(scheme) native labels")
             }
         }
@@ -33,6 +33,14 @@ final class SurfaceContrastTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(contrast(surface.foregroundMuted, background), 4.5, "\(surface) metadata")
                 XCTAssertGreaterThanOrEqual(contrast(surface.activeForeground, background), 4.5, "\(surface) active text")
             }
+        }
+    }
+
+    func testCurrentPrayerIsDistinctWhereTheAccentMeetsAA() {
+        XCTAssertEqual(TimeOfDaySurface.isha.activeForeground, AynamaColor.saffron)
+        XCTAssertEqual(TimeOfDaySurface.dhuhr.activeForeground, AynamaColor.saffronInk)
+        for surface in [TimeOfDaySurface.fajr, .sunriseTransition, .asr, .maghrib] {
+            XCTAssertEqual(surface.activeForeground, surface.foreground, "\(surface) has no AA accent")
         }
     }
 

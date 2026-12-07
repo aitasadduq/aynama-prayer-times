@@ -29,6 +29,11 @@ final class DesignParityUITests: XCTestCase {
             let row = app.descendants(matching: .any)["home-row-\(name)"]
             XCTAssertTrue(row.waitForExistence(timeout: 5), "Missing \(name) row")
             XCTAssertTrue(row.isHittable, "\(name) should be visible above the tab bar")
+            // VoiceOver hears the state the ✓ and dot used to show.
+            if name != "Sunrise" {
+                XCTAssertTrue(row.label.hasSuffix(", current") || row.label.hasSuffix(", passed")
+                              || row.label.hasSuffix(", upcoming"), "\(name) label: \(row.label)")
+            }
         }
     }
 
@@ -116,7 +121,7 @@ final class DesignParityUITests: XCTestCase {
     @MainActor
     func testTappingPrayerRowDoesNothing() {
         let app = launch()
-        let fajr = app.staticTexts["Fajr"].firstMatch
+        let fajr = app.descendants(matching: .any)["home-row-Fajr"]
         XCTAssertTrue(fajr.waitForExistence(timeout: 5))
         fajr.tap()
         XCTAssertFalse(app.buttons["I prayed this"].waitForExistence(timeout: 1))

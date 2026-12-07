@@ -15,6 +15,11 @@ struct NeutralPalette {
     var foreground: Color { scheme == .dark ? AynamaColor.parchment : AynamaColor.ink }
     var muted: Color { scheme == .dark ? AynamaColor.parchmentMuted : AynamaColor.inkMuted }
     var accent: Color { scheme == .dark ? AynamaColor.saffron : AynamaColor.saffronInk }
+    // DESIGN.md §3 "Colours outside the token set": system red fails AA on parchment.
+    var destructive: Color {
+        scheme == .dark ? Color(red: 0xFF / 255, green: 0x45 / 255, blue: 0x3A / 255)
+            : Color(red: 0xB3 / 255, green: 0x26 / 255, blue: 0x1E / 255)
+    }
 }
 
 private struct NeutralSurface: ViewModifier {

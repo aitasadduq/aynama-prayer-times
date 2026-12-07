@@ -17,7 +17,6 @@ import com.aynama.prayertimes.shared.data.entity.Prayer
 import com.aynama.prayertimes.shared.data.entity.Profile
 import com.aynama.prayertimes.shared.data.entity.effectiveZoneId
 import com.aynama.prayertimes.shared.data.repository.ProfileRepository
-import com.aynama.prayertimes.shared.data.repository.QazaRepository
 import com.aynama.prayertimes.shared.timeline.PrayerCountdown
 import com.aynama.prayertimes.shared.timeline.TimelineEntry
 import com.aynama.prayertimes.shared.timeline.buildTimeline
@@ -25,24 +24,19 @@ import com.aynama.prayertimes.shared.timeline.countdownAt
 import com.aynama.prayertimes.shared.timeline.displayName
 import com.aynama.prayertimes.shared.timeline.formatCompact
 import com.aynama.prayertimes.shared.timeline.prayerDisplayName
-import com.aynama.prayertimes.shared.data.entity.QazaStatus
 import com.aynama.prayertimes.widgets.updateAllPrayerWidgets
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import java.time.Instant
 import java.time.LocalDate
@@ -99,7 +93,6 @@ data class ProfileUiState(
     val currentPhase: PrayerPhase,
     val isRamadan: Boolean,
     val showRamadanBanner: Boolean,
-    val outstandingQazaCount: Int,
     val hijriDateText: String,
 )
 
@@ -129,7 +122,6 @@ sealed interface HomeUiState {
 
 class HomeViewModel(
     private val profileRepository: ProfileRepository,
-    private val qazaRepository: QazaRepository,
     private val prefs: SharedPreferences,
 ) : ViewModel() {
 
@@ -163,19 +155,10 @@ class HomeViewModel(
         }
     }
 
-    @Suppress("OPT_IN_USAGE")
-    private fun qazaCountsFlow(profilesFlow: Flow<List<Profile>>): Flow<Map<Long, Int>> =
-        profilesFlow.flatMapLatest { profiles ->
-            if (profiles.isEmpty()) return@flatMapLatest flowOf(emptyMap())
-            combine(profiles.map { p ->
-                qazaRepository.observeOutstandingCount(p.id).map { count -> p.id to count }
-            }) { pairs -> pairs.toMap() }
-        }
-
     init {
         val profilesFlow = profileRepository.observeAll()
 
-        combine(profilesFlow, clockFlow, qazaCountsFlow(profilesFlow)) { profiles, now, qazaCounts ->
+        combine(profilesFlow, clockFlow) { profiles, now ->
             if (profiles.isEmpty()) return@combine HomeUiState.Empty
             val hijriYear = RamadanDetector.currentHijriYear()
             val dismissedYear = prefs.getInt(KEY_RAMADAN_BANNER_YEAR, -1)
@@ -188,8 +171,7 @@ class HomeViewModel(
                     } else {
                         ProfilePage.Ready(
                             buildProfileUiState(
-                                profile, times, now, today,
-                                qazaCounts[profile.id] ?: 0, hijriYear, dismissedYear,
+                                profile, times, now, today, hijriYear, dismissedYear,
                             )
                         )
                     }
@@ -203,10 +185,6 @@ class HomeViewModel(
 
     fun dismissRamadanBanner() {
         prefs.edit().putInt(KEY_RAMADAN_BANNER_YEAR, RamadanDetector.currentHijriYear()).apply()
-    }
-
-    fun markPrayer(profileId: Long, prayer: Prayer, date: LocalDate, status: QazaStatus) {
-        viewModelScope.launch { qazaRepository.markPrayer(profileId, prayer, date, status) }
     }
 
     /**
@@ -290,7 +268,6 @@ class HomeViewModel(
         times: PrayerTimesResult,
         now: Instant,
         today: LocalDate,
-        qazaCount: Int,
         hijriYear: Int,
         dismissedYear: Int,
     ): ProfileUiState {
@@ -311,7 +288,6 @@ class HomeViewModel(
             currentPhase = derivePhase(times, profile.asrMadhab, localNow),
             isRamadan = ramadan,
             showRamadanBanner = ramadan && dismissedYear != hijriYear,
-            outstandingQazaCount = qazaCount,
             hijriDateText = cachedHijri(today, offset, zone),
         )
     }
@@ -333,7 +309,7 @@ class HomeViewModel(
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                    HomeViewModel(app.profileRepository, app.qazaRepository, app.prefs) as T
+                    HomeViewModel(app.profileRepository, app.prefs) as T
             }
     }
 }

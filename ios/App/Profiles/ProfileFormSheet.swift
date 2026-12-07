@@ -20,6 +20,7 @@ struct ProfileFormSheet: View {
     @State private var search = ""
     @State private var results: [ProfilePlace] = []
     @State private var isSearching: Bool
+    @State private var searchStatus: String?
 
     init(editing: Profile? = nil, onDelete: ((Profile) -> Void)? = nil, onSave: @escaping (Profile) -> Void) {
         self.editing = editing
@@ -65,6 +66,12 @@ struct ProfileFormSheet: View {
                     } else {
                         TextField("City or location", text: $search, prompt: Text("City or location").foregroundStyle(palette.muted))
                             .fieldBox().accessibilityIdentifier("profile-city")
+                            .listRowSeparator(.hidden)
+                            .listRowInsets(EdgeInsets(top: 11, leading: 16, bottom: 0, trailing: 16))
+                        if let searchStatus {
+                            Text(searchStatus).font(AynamaFont.bodySM).foregroundStyle(palette.muted)
+                                .accessibilityIdentifier("profile-search-status")
+                        }
                         ForEach(Array(results.enumerated()), id: \.offset) { _, place in
                             Button(place.name ?? "Location selected") { choose(place) }.frame(minHeight: 44)
                         }
@@ -73,6 +80,10 @@ struct ProfileFormSheet: View {
                                 .frame(minHeight: 44)
                         }.disabled(location.isLocating)
                         if let error = location.error { Text(error).font(AynamaFont.bodySM).foregroundStyle(palette.muted) }
+                        if coordinates != nil {
+                            Button("Keep previous location") { endSearch() }.frame(minHeight: 44)
+                                .accessibilityIdentifier("profile-keep-location")
+                        }
                     }
                     if !timezone.isEmpty {
                         Toggle(isOn: $useLocationTimezone) {
@@ -110,7 +121,7 @@ struct ProfileFormSheet: View {
                 if let editing, let onDelete {
                     Section {
                         Button("Delete profile", role: .destructive) { onDelete(editing); dismiss() }
-                            .foregroundStyle(.red).frame(minHeight: 44)
+                            .foregroundStyle(palette.destructive).frame(minHeight: 44)
                     }.listRowBackground(Color.clear)
                 }
             }
@@ -132,9 +143,7 @@ struct ProfileFormSheet: View {
                 coordinates = ProfileCoordinates(latitude: fix.coordinate.latitude, longitude: fix.coordinate.longitude)
                 timezone = TimeZone.current.identifier
                 useLocationTimezone = true
-                isSearching = false
-                search = ""
-                results = []
+                endSearch()
             }
             .onDisappear { location.stop() }
         }
@@ -143,7 +152,10 @@ struct ProfileFormSheet: View {
         .presentationBackground(palette.background)
     }
 
-    private var isValid: Bool { !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && coordinates != nil }
+    // While searching, Save waits for a pick, so a half-typed city never saves the old location.
+    private var isValid: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && coordinates != nil && !isSearching
+    }
     private var selectedPlace: ProfilePlace? {
         selectedLocation.place?.coordinates == coordinates ? selectedLocation.place : nil
     }
@@ -152,26 +164,34 @@ struct ProfileFormSheet: View {
         isSearching = true
         search = ""
         results = []
+        searchStatus = nil
+    }
+    private func endSearch() {
+        isSearching = false
+        search = ""
+        results = []
+        searchStatus = nil
     }
     private func choose(_ place: ProfilePlace) {
         selectedLocation.select(place)
         coordinates = place.coordinates
         timezone = place.timezone ?? ""
         useLocationTimezone = !timezone.isEmpty
-        isSearching = false
-        search = ""
-        results = []
+        endSearch()
     }
-    // Like Android, a failed or empty search just leaves the list empty (DESIGN.md §17).
+    // Same messages as Android's sheet (DESIGN.md §17).
     private func findPlaces() async {
         results = []
+        searchStatus = nil
         guard search.trimmingCharacters(in: .whitespaces).count >= 3 else { return }
         let query = search
         try? await Task.sleep(for: .milliseconds(400))
         guard !Task.isCancelled else { return }
-        let places = (try? await ProfilePlace.search(query)) ?? []
+        searchStatus = LocationSearchStatus.searching
+        let places = try? await ProfilePlace.search(query)
         guard !Task.isCancelled, query == search else { return }
-        results = places
+        results = places ?? []
+        searchStatus = places.map { $0.isEmpty ? LocationSearchStatus.noMatches : nil } ?? LocationSearchStatus.failed
     }
     private func save() {
         guard let coordinates else { return }
@@ -189,6 +209,12 @@ struct ProfileFormSheet: View {
         onSave(profile)
         dismiss()
     }
+}
+
+enum LocationSearchStatus {
+    static let searching = "Finding locations…"
+    static let noMatches = "No places match that name."
+    static let failed = "Couldn't search right now. Check your connection, or use your current location."
 }
 
 extension CalculationMethodKey {

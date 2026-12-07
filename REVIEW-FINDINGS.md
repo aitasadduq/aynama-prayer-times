@@ -114,8 +114,6 @@ Format: `- [ ] [ID] file:line — finding. **Fix:** suggested fix. *(Origin: PR 
 
 - [ ] **[M5]** `SettingsScreen.kt:350-356` — "Change" button does not pre-populate the query field with the current city name. User loses their starting point and must retype from scratch to make a small correction (e.g., "London" → "London, UK"). **Fix:** Initialize `query` to `label` when transitioning into search mode: `TextButton(onClick = { isSearching = true; query = label; suggestions = emptyList() })`. *(Origin: PR #15)*
 
-- [ ] **[M6]** `SettingsScreen.kt:322-329` — No loading indicator during the 400ms debounce + up to 5s Geocoder roundtrip. User types "Lond" and sees silence until suggestions appear. Looks broken on slow networks. **Fix:** Track an `isLookingUp` flag inside the `LaunchedEffect(query)` (set true before `withContext`, false after); render a thin `LinearProgressIndicator` or "Searching…" Text below the field while it's true. *(Origin: PR #15)*
-
 - [ ] **[M7]** `SettingsScreen.kt:511,533` — `reverseGeocode` and `searchCity` both swallow all exceptions with `catch (_: Exception)`. Network errors, malformed responses, and Geocoder bugs all look identical to "no results". No telemetry, no Log.w. Future bug reports about "search doesn't work" will be impossible to diagnose. **Fix:** Add `Log.w("SettingsLocation", "geocode failed for query=$query", e)` (or equivalent for reverseGeocode). Don't change user-facing behavior — just instrument. *(Origin: PR #15)*
 
 
@@ -452,10 +450,6 @@ How the evidence was gathered:
 - [ ] **[DS36]** `android/wear/src/main/java/com/aynama/prayertimes/wear/WearHomeScreen.kt:90-125` and `wear/tile/PrayerTileService.kt:119-146` — The watch app bundles no fonts. Its `Text`s set only sizes and weights, and the tile uses ProtoLayout's `FontStyles`, so every watch surface renders in the system font. That breaks DESIGN.md §4 and §10 (no system-default sans) and §7's Fraunces and IBM Plex numerals.
 
   **Fix:** Bundle IBM Plex Sans in `:wear`, whose digits are already tabular, for the countdown and times, and Fraunces for prayer names if it reads at watch size. Check whether ProtoLayout can use a bundled font; if it can't, record the tile as an exception in §7. *(Origin: 2026-09-24 re-check against `agent-main`)*
-
-- [ ] **[DS37]** `HomeScreen.kt:203-212` — The Add profile FAB floats over the pager at the bottom end, 56 dp up and 24 dp in, and nothing pads the page to clear it. Its top edge is 112 dp above the bottom of the content area. The timeline's rows are spread evenly, so the Isha row's bottom edge sits 32 dp plus one row gap above it, with the time right-aligned at the same 24 dp inset. With six 25 dp rows, that gap stays under the 80 dp needed to clear the FAB unless the pager is about 900 dp tall, so by this arithmetic the FAB covers part of the Isha time on most phones when no Qaḍā line shows. A Qaḍā line lifts the timeline about 26 dp, which clears it on taller phones only. Estimated from the layout code; not checked on a device.
-
-  **Fix:** Check on a device. If it overlaps, reserve the FAB's height below the timeline or move the FAB beside the dots. While there, check the saffron FAB against the Asr gradient's saffron bottom stop (DESIGN.md §3, non-text contrast). *(Origin: 2026-09-24 re-check against `agent-main`)*
 
 ---
 

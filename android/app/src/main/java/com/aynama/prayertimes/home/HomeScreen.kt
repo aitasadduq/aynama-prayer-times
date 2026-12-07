@@ -43,10 +43,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aynama.prayertimes.AynamaApplication
@@ -134,6 +136,7 @@ private fun LoadedContent(
     val currentPhase = activeProfile?.currentPhase ?: PrayerPhase.ISHA
     val (gradTop, gradBottom) = gradientColorsFor(currentPhase)
     val contentColor = if (isLightPhase(currentPhase)) Ink else Parchment
+    val currentRowColor = currentPrayerColor(currentPhase)
 
     val animTop by animateColorAsState(gradTop, animationSpec = tween(3000), label = "gradTop")
     val animBottom by animateColorAsState(gradBottom, animationSpec = tween(3000), label = "gradBottom")
@@ -172,6 +175,7 @@ private fun LoadedContent(
                             profileState = entry.state,
                             pageIndex = page,
                             pageCount = state.pages.size,
+                            currentRowColor = currentRowColor,
                         )
                         is ProfilePage.Unavailable -> UnavailableProfilePage(
                             entry = entry,
@@ -182,26 +186,25 @@ private fun LoadedContent(
                     }
                 }
 
-                DotsIndicator(
-                    pageCount = pageCount,
-                    currentPage = pagerState.currentPage,
+                // The dots and the FAB share a bar below the pager, as on iOS, so the FAB can
+                // never cover a prayer row however tall the ribbon gets (DS37).
+                Box(
                     modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 16.dp),
-                )
-            }
-
-            // Bottom-end FAB: the entry point to profile creation from the Prayers screen.
-            // Saffron on Ink, matching the Settings list's FAB — one affordance, one look.
-            FloatingActionButton(
-                onClick = onAddProfile,
-                containerColor = Saffron,
-                contentColor = Ink,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = 24.dp, bottom = 16.dp),
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add profile")
+                        .fillMaxWidth()
+                        .padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 16.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    DotsIndicator(pageCount = pageCount, currentPage = pagerState.currentPage)
+                    // Saffron on Ink, matching the Settings list's FAB — one affordance, one look.
+                    FloatingActionButton(
+                        onClick = onAddProfile,
+                        containerColor = Saffron,
+                        contentColor = Ink,
+                        modifier = Modifier.align(Alignment.CenterEnd),
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = "Add profile")
+                    }
+                }
             }
 
             if (activeProfile?.showRamadanBanner == true) {
@@ -222,6 +225,7 @@ private fun ProfilePageContent(
     profileState: ProfileUiState,
     pageIndex: Int,
     pageCount: Int,
+    currentRowColor: Color,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -288,17 +292,8 @@ private fun ProfilePageContent(
             verticalArrangement = Arrangement.SpaceEvenly,
         ) {
             profileState.ribbonRows.forEach { row ->
-                RibbonRowItem(row = row)
+                RibbonRowItem(row = row, currentRowColor = currentRowColor)
             }
-        }
-
-        if (profileState.outstandingQazaCount > 0) {
-            Text(
-                text = "${profileState.outstandingQazaCount} outstanding Qaḍā",
-                style = MaterialTheme.typography.bodySmall,
-                color = LocalContentColor.current.copy(alpha = 0.6f),
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
         }
 
         Spacer(Modifier.height(8.dp))
@@ -364,10 +359,11 @@ private fun UnavailableProfilePage(
 @Composable
 private fun RibbonRowItem(
     row: RibbonRow,
+    currentRowColor: Color,
     modifier: Modifier = Modifier,
 ) {
     when (row) {
-        is RibbonRow.PrayerEntry -> PrayerRibbonRow(row = row, modifier = modifier)
+        is RibbonRow.PrayerEntry -> PrayerRibbonRow(row = row, currentColor = currentRowColor, modifier = modifier)
         is RibbonRow.SunriseEntry -> SunriseRibbonRow(row = row, modifier = modifier)
         is RibbonRow.ImsakEntry -> ImsakRibbonRow(row = row, modifier = modifier)
     }
@@ -376,6 +372,7 @@ private fun RibbonRowItem(
 @Composable
 private fun PrayerRibbonRow(
     row: RibbonRow.PrayerEntry,
+    currentColor: Color,
     modifier: Modifier = Modifier,
 ) {
     // On light phases LocalContentColor is Ink; on dark phases it is Parchment.
@@ -383,9 +380,6 @@ private fun PrayerRibbonRow(
     // Use the corresponding muted token directly (no alpha) so passed rows are readable
     // regardless of where they fall in the gradient.
     val mutedColor = if (isLightBackground) InkMuted else ParchmentMuted
-    // Saffron accent is unreadable on light-phase backgrounds (the Asr gradient bottom IS
-    // saffron). Use Ink on light phases so the current prayer always has contrast.
-    val currentColor = if (isLightBackground) Ink else Saffron
     val textColor = when (row.ribbonState) {
         RibbonState.PASSED -> mutedColor
         RibbonState.CURRENT -> currentColor
@@ -543,6 +537,14 @@ private fun EmptyContent(onCreateProfile: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
+        Text(
+            text = "🕋",
+            fontSize = 44.sp,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+
+        Spacer(Modifier.height(16.dp))
+
         Text(
             text = "Set up your first prayer profile",
             style = MaterialTheme.typography.headlineMedium,

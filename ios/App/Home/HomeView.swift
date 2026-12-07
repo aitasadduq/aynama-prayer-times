@@ -142,7 +142,6 @@ private struct ProfilePageView: View {
     @ScaledMetric(relativeTo: .title) private var subtitleSize: CGFloat = 32
     @ScaledMetric(relativeTo: .title3) private var rowSize: CGFloat = 20
     @ScaledMetric(relativeTo: .footnote) private var qazaSize: CGFloat = 13
-    @Query private var marks: [QazaRecord]
     @Environment(\.isWideLayout) private var isWide
 
     var body: some View {
@@ -162,9 +161,9 @@ private struct ProfilePageView: View {
     private func ready(_ state: ProfileUiState) -> some View {
         let surface = state.phase.surface
         return GeometryReader { geometry in
-            let outstanding = marks.filter { $0.profileID == state.profile.id && $0.status == .missed }.count
+            // The Qaḍā line is hidden with the Tracker: nothing else in the app can clear it.
             let metrics = HomePageMetrics(size: geometry.size, rows: state.ribbonRows.count,
-                                          hasQaza: outstanding > 0, wide: isWide, headerSize: headerSize,
+                                          hasQaza: false, wide: isWide, headerSize: headerSize,
                                           heroSize: heroSize, subtitleSize: subtitleSize,
                                           rowSize: rowSize, qazaSize: qazaSize)
             let hero = CountdownHero(text: state.countdownText, isElapsed: state.countdownIsElapsed,
@@ -172,18 +171,10 @@ private struct ProfilePageView: View {
                                      surface: surface, metrics: metrics)
             let ribbon = PrayerRibbon(rows: state.ribbonRows, surface: surface,
                                       rowHeight: metrics.rowHeight, fontSize: metrics.rowFont, scale: metrics.scale)
-            let qaza = Group {
-                if outstanding > 0 {
-                    Text("\(outstanding) outstanding Qaḍā")
-                        .font(AynamaFont.homeMeta(size: metrics.qazaFont))
-                        .foregroundStyle(surface.foregroundMuted)
-                        .padding(.top, metrics.qazaGap)
-                }
-            }
             Group {
                 if metrics.isWide {
                     // §5 foldable spread: header across the top, the hero centred in its column,
-                    // the full-day timeline filling the other, and the Qaḍā line on the bottom edge.
+                    // the full-day timeline filling the other.
                     VStack(alignment: .leading, spacing: 0) {
                         header(state, metrics: metrics, surface: surface)
                         Spacer().frame(height: metrics.headerGap)
@@ -192,7 +183,6 @@ private struct ProfilePageView: View {
                                 Spacer(minLength: 0)
                                 hero
                                 Spacer(minLength: metrics.heroGap)
-                                qaza
                             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             ribbon.frame(width: metrics.ribbonWidth)
                         }
@@ -204,7 +194,6 @@ private struct ProfilePageView: View {
                         hero
                         Spacer().frame(height: metrics.heroGap)
                         ribbon
-                        qaza
                         Spacer(minLength: 0)
                     }
                 }

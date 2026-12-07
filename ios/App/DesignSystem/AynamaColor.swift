@@ -92,16 +92,21 @@ enum TimeOfDaySurface {
 
     var accent: Color { prefersLightForeground ? AynamaColor.saffron : AynamaColor.saffronInk }
 
+    /// The current prayer. Accent only where it meets AA at both gradient stops: saffron on
+    /// Isha, saffron-ink on Dhuhr. Elsewhere it matches the other rows (DESIGN.md §5).
     var activeForeground: Color {
-        // Saffron meets AA on Isha's ink, but not on predawn warmth or oxblood.
-        self == .isha ? AynamaColor.saffron : foreground
+        switch self {
+        case .isha: AynamaColor.saffron
+        case .dhuhr: AynamaColor.saffronInk
+        default: foreground
+        }
     }
 
     var foreground: Color { prefersLightForeground ? AynamaColor.parchment : AynamaColor.ink }
 
     var foregroundMuted: Color {
-        // Muted ink falls below AA on linen, honey and saffron. Size and state marks carry
-        // the hierarchy there; retain full ink so metadata and passed prayers remain legible.
+        // Muted ink falls below AA on linen, honey and saffron. Size carries the hierarchy
+        // there; retain full ink so metadata and passed prayers remain legible.
         if prefersLightForeground { return AynamaColor.parchmentMuted }
         return AynamaColor.ink
     }

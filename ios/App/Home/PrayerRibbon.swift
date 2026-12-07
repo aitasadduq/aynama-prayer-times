@@ -11,7 +11,8 @@ struct PrayerRibbon: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(rows) { row in
-                rowView(row).accessibilityElement(children: .combine)
+                rowView(row).accessibilityElement(children: .ignore)
+                    .accessibilityLabel(accessibilityLabel(row))
                     .accessibilityIdentifier("home-row-\(title(row))")
             }
         }
@@ -25,6 +26,15 @@ struct PrayerRibbon: View {
             Text(row.displayTime).font(AynamaFont.homeRowTime(size: fontSize))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
         }.foregroundStyle(color(row)).frame(maxWidth: .infinity).frame(height: rowHeight)
+    }
+    private func accessibilityLabel(_ row: RibbonRow) -> String {
+        guard case let .prayer(_, _, _, state) = row else { return "\(title(row)) at \(row.displayTime)" }
+        let spoken = switch state {
+        case .current: "current"
+        case .passed: "passed"
+        case .upcoming: "upcoming"
+        }
+        return "\(title(row)) at \(row.displayTime), \(spoken)"
     }
     private func title(_ row: RibbonRow) -> String {
         switch row {

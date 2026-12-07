@@ -170,7 +170,9 @@ internal fun ProfileFormSheet(
         }
     }
 
-    val valid = name.isNotBlank() && locationLat != null && locationLng != null
+    var isSearchingLocation by remember { mutableStateOf(locationLat == null) }
+    // While searching, Save waits for a pick, so a half-typed city never saves the old location.
+    val valid = name.isNotBlank() && locationLat != null && locationLng != null && !isSearchingLocation
 
     // Open fully expanded so the whole form — Save button included — is visible at once,
     // instead of the half-height sheet the user had to drag up. On screens too small for
@@ -210,6 +212,8 @@ internal fun ProfileFormSheet(
                 LocationSection(
                     label = locationLabel,
                     hasSelection = locationLat != null,
+                    isSearching = isSearchingLocation,
+                    onSearchingChange = { isSearchingLocation = it },
                     onLocationSelected = { lat, lng, label, tz ->
                         locationRevision++
                         locationLat = lat
@@ -321,35 +325,50 @@ internal fun ProfileFormSheet(
 private fun LocationSection(
     label: String,
     hasSelection: Boolean,
+    isSearching: Boolean,
+    onSearchingChange: (Boolean) -> Unit,
     onLocationSelected: (Double, Double, String, String) -> Unit,
     onGpsRequested: () -> Unit,
 ) {
     val context = LocalContext.current
-    var isSearching by remember { mutableStateOf(!hasSelection) }
     var query by remember { mutableStateOf("") }
     // Each suggestion carries its zone, resolved on IO: the first lookup loads the 600 KB
     // boundary table, which must not happen on the main thread inside the tap handler.
     var suggestions by remember { mutableStateOf<List<Pair<Address, String>>>(emptyList()) }
+    var searchStatus by remember { mutableStateOf<String?>(null) }
+
+    fun endSearch() {
+        onSearchingChange(false)
+        query = ""
+        suggestions = emptyList()
+        searchStatus = null
+    }
 
     LaunchedEffect(hasSelection) {
-        if (hasSelection) isSearching = false
+        if (hasSelection) onSearchingChange(false)
     }
 
     val permLauncher = rememberLauncherForActivityResult(RequestPermission()) { granted ->
         if (granted) {
             onGpsRequested()
-            isSearching = false
+            endSearch()
         }
     }
 
     LaunchedEffect(query) {
-        if (query.length < 3) {
-            suggestions = emptyList()
-            return@LaunchedEffect
-        }
+        suggestions = emptyList()
+        searchStatus = null
+        if (query.trim().length < 3) return@LaunchedEffect
         delay(400)
-        suggestions = withContext(Dispatchers.IO) {
-            searchCity(context, query).map { it to LocationTimeZone.detect(it.countryCode, it.latitude, it.longitude) }
+        searchStatus = LocationSearchStatus.SEARCHING
+        val found = withContext(Dispatchers.IO) {
+            searchCity(context, query)?.map { it to LocationTimeZone.detect(it.countryCode, it.latitude, it.longitude) }
+        }
+        suggestions = found.orEmpty()
+        searchStatus = when {
+            found == null -> LocationSearchStatus.FAILED
+            found.isEmpty() -> LocationSearchStatus.NO_MATCHES
+            else -> null
         }
     }
 
@@ -373,9 +392,10 @@ private fun LocationSection(
                 )
             }
             TextButton(onClick = {
-                isSearching = true
+                onSearchingChange(true)
                 query = ""
                 suggestions = emptyList()
+                searchStatus = null
             }) {
                 Text("Change")
             }
@@ -390,6 +410,15 @@ private fun LocationSection(
             colors = fieldColors(),
         )
 
+        searchStatus?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+
         if (suggestions.isNotEmpty()) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 suggestions.forEach { (address, tz) ->
@@ -400,9 +429,7 @@ private fun LocationSection(
                             .fillMaxWidth()
                             .clickable {
                                 onLocationSelected(address.latitude, address.longitude, buildCityLabel(address) ?: "", tz)
-                                isSearching = false
-                                query = ""
-                                suggestions = emptyList()
+                                endSearch()
                             }
                             .padding(vertical = 10.dp, horizontal = 4.dp),
                         style = MaterialTheme.typography.bodyMedium,
@@ -422,7 +449,7 @@ private fun LocationSection(
                 ) == PackageManager.PERMISSION_GRANTED
                 if (hasPermission) {
                     onGpsRequested()
-                    isSearching = false
+                    endSearch()
                 } else {
                     permLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
                 }
@@ -433,7 +460,20 @@ private fun LocationSection(
             Spacer(Modifier.padding(4.dp))
             Text("Use current location")
         }
+
+        if (hasSelection) {
+            TextButton(onClick = ::endSearch, modifier = Modifier.fillMaxWidth()) {
+                Text("Keep previous location")
+            }
+        }
     }
+}
+
+// Same messages as the iOS sheet (DESIGN.md §17).
+private object LocationSearchStatus {
+    const val SEARCHING = "Finding locations…"
+    const val NO_MATCHES = "No places match that name."
+    const val FAILED = "Couldn't search right now. Check your connection, or use your current location."
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -575,9 +615,10 @@ internal fun reverseGeocodeAddress(context: android.content.Context, lat: Double
 private fun reverseGeocode(context: android.content.Context, lat: Double, lng: Double): String? =
     reverseGeocodeAddress(context, lat, lng)?.let { buildCityLabel(it) }
 
+/** Null when the search couldn't run (no geocoder, offline, timed out); empty when nothing matched. */
 @Suppress("DEPRECATION")
-private fun searchCity(context: android.content.Context, query: String): List<Address> {
-    if (!Geocoder.isPresent()) return emptyList()
+private fun searchCity(context: android.content.Context, query: String): List<Address>? {
+    if (!Geocoder.isPresent()) return null
     return try {
         val geocoder = Geocoder(context)
         if (Build.VERSION.SDK_INT >= 33) {
@@ -587,13 +628,12 @@ private fun searchCity(context: android.content.Context, query: String): List<Ad
                 results.addAll(list)
                 latch.countDown()
             }
-            latch.await(5, java.util.concurrent.TimeUnit.SECONDS)
-            results
+            if (latch.await(5, java.util.concurrent.TimeUnit.SECONDS)) results else null
         } else {
             geocoder.getFromLocationName(query, 5) ?: emptyList()
         }
     } catch (_: Exception) {
-        emptyList()
+        null
     }
 }
 

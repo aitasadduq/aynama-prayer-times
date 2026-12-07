@@ -64,9 +64,6 @@ enum AynamaFont {
     static func homeMeta(size: CGFloat) -> Font {
         plex(size: size, weight: 500, textStyle: .footnote, scaleForDynamicType: false)
     }
-    static func homeMark(size: CGFloat) -> Font {
-        plex(size: size, weight: 500, textStyle: .body, tabular: true, scaleForDynamicType: false)
-    }
 
     // MARK: - Construction
 

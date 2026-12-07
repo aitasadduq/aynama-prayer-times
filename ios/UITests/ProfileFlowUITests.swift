@@ -48,11 +48,11 @@ final class ProfileFlowUITests: XCTestCase {
     }
 
     @MainActor
-    func testFirstProfileScreenStartsWithTheHeading() {
+    func testFirstProfileScreenShowsTheHeading() {
         let app = launchApp()
         XCTAssertTrue(app.staticTexts["Set up your first prayer profile"].exists)
         let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = "17-first-profile-without-placeholder"
+        attachment.name = "17-first-profile"
         attachment.lifetime = .keepAlways
         add(attachment)
     }
@@ -87,6 +87,11 @@ final class ProfileFlowUITests: XCTestCase {
         app.buttons["Change"].tap()
         XCTAssertTrue(app.textFields["profile-city"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Use current location"].exists)
+        // A half-typed city must not save the previous location.
+        XCTAssertFalse(save.isEnabled)
+        app.buttons["profile-keep-location"].tap()
+        XCTAssertEqual(app.staticTexts["profile-location-name"].label, "Makkah, Saudi Arabia")
+        XCTAssertTrue(save.isEnabled)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(app.buttons["Create profile"].waitForExistence(timeout: 5))
     }
