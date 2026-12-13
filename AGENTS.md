@@ -45,3 +45,7 @@ Key routing rules:
 - Architecture review → invoke plan-eng-review
 - Save progress, checkpoint, resume → invoke checkpoint
 - Code quality, health check → invoke health
+
+## Handoff
+
+Current state, open decisions and session history for a new agent are in [HANDOFF.md](HANDOFF.md). Read it first when resuming work.
