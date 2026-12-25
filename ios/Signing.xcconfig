@@ -1,0 +1,6 @@
+// Device builds need your Apple team. Put it in ios/LocalSigning.xcconfig (gitignored):
+//
+//   DEVELOPMENT_TEAM = ABCDE12345
+//
+// Then run `xcodegen generate`. Simulator builds need nothing.
+#include? "LocalSigning.xcconfig"

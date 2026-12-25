@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -53,7 +54,10 @@ fun SettingsScreen(onNavigateToNotifications: () -> Unit = {}) {
     var editingProfile by remember { mutableStateOf<Profile?>(null) }
     var showSheet by remember { mutableStateOf(false) }
 
+    // The app Scaffold already pads for the system bars and doesn't consume them, so counting
+    // any inset again here pushed the list down and lifted the FAB clear of the navigation bar.
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
@@ -61,6 +65,8 @@ fun SettingsScreen(onNavigateToNotifications: () -> Unit = {}) {
                     showSheet = true
                 },
                 containerColor = Saffron,
+                // Scaffold adds 16 dp; this lines it up with Home's FAB at the 24 dp margin.
+                modifier = Modifier.padding(end = 8.dp),
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Add profile", tint = Ink)
             }

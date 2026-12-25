@@ -42,9 +42,21 @@ struct ProfilePlace {
         )
         return places.first.map { ProfilePlace($0) }
     }
+
+    @MainActor
+    static func search(_ query: String) async throws -> [ProfilePlace] {
+        #if DEBUG
+        // UI tests can't rely on live geocoding, so they pick from one fixed place.
+        if ProcessInfo.processInfo.environment["AYNAMA_TEST_PLACES"] == "1" {
+            return [ProfilePlace(coordinates: ProfileCoordinates(latitude: 21.4225, longitude: 39.8262),
+                                 name: "Makkah, Saudi Arabia", timezone: "Asia/Riyadh")]
+        }
+        #endif
+        return try await CLGeocoder().geocodeAddressString(query).filter { $0.location != nil }.map { ProfilePlace($0) }
+    }
 }
 
-/// Shares the selected-place cache across search, GPS and manual-entry flows. A late lookup
+/// Shares the selected-place cache across the search and GPS flows. A late lookup
 /// cannot replace a newer selection, and a failed lookup never falls back to numeric coordinates.
 @MainActor
 final class ProfileLocation: ObservableObject {

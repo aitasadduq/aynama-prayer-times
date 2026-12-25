@@ -2,7 +2,6 @@ package com.aynama.prayertimes.navigation
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
@@ -30,13 +29,11 @@ import com.aynama.prayertimes.notifications.AdhanPickerScreen
 import com.aynama.prayertimes.notifications.NotificationSettingsScreen
 import com.aynama.prayertimes.qibla.QiblaScreen
 import com.aynama.prayertimes.settings.SettingsScreen
-import com.aynama.prayertimes.tracker.TrackerScreen
 import com.aynama.prayertimes.widgets.NO_WIDGET_PROFILE
 
 private enum class Screen(val route: String, val labelRes: Int, val icon: ImageVector) {
     HOME("home", R.string.nav_home, Icons.Default.Home),
     QIBLA("qibla", R.string.nav_qibla, Icons.Default.Explore),
-    TRACKER("tracker", R.string.nav_tracker, Icons.Default.DateRange),
     SETTINGS("settings", R.string.nav_settings, Icons.Default.Settings),
 }
 
@@ -101,7 +98,6 @@ fun NavGraph(
                 )
             }
             composable(Screen.QIBLA.route) { QiblaScreen() }
-            composable(Screen.TRACKER.route) { TrackerScreen() }
             composable(Screen.SETTINGS.route) {
                 SettingsScreen(onNavigateToNotifications = {
                     navController.navigate("settings/notifications")

@@ -23,7 +23,6 @@ struct HomePageMetrics {
     let heroFont: CGFloat
     let subtitleFont: CGFloat
     let rowFont: CGFloat
-    let markFont: CGFloat
     let rowHeight: CGFloat
     let qazaFont: CGFloat
     let occupiedHeight: CGFloat
@@ -75,7 +74,6 @@ struct HomePageMetrics {
             heroFont = heroSizeFinal
             subtitleFont = min(64, max(subtitle, heroSizeFinal * 0.44))
             rowFont = rowTarget * rowFit
-            markFont = min(20, qazaSize * 1.3) * rowFit
             qazaFont = qazaLine
             rowHeight = rowSlot
             occupiedHeight = top + headerBox + 24 + CGFloat(count) * rowSlot + bottom
@@ -113,7 +111,6 @@ struct HomePageMetrics {
         heroFont = hero * fit
         subtitleFont = subtitle * fit
         rowFont = row * fit
-        markFont = min(17, qazaSize) * fit
         qazaFont = qaza * fit
 
         let fixed = (headerBox + heroBox + subtitleBox + qazaBox + gaps) * fit

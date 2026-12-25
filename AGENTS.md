@@ -13,6 +13,20 @@ Hard rules (non-negotiable):
 - No system-default sans (Inter, Roboto, Arial) as final choice — use Fraunces + IBM Plex.
 - Watch scale uses only 3 tokens: ink, parchment, saffron.
 
+## Starting and verifying UI work
+
+Earlier PRs already fixed alignment, spacing, seamless backgrounds and Liquid Glass. A branch cut
+from a stale base silently loses those fixes.
+
+- Before creating a branch: `git fetch origin`, then branch from `origin/<base>` (never the local
+  `main`). Confirm `git rev-list --count HEAD..origin/<base>` is `0`.
+- After a rebase or merge, run `xcodegen generate` in `ios/` (the Xcode project is gitignored).
+- Verify iOS changes on an iOS 26 simulator (Liquid Glass) with `AYNAMA_SCREENSHOT_FIXTURES=1`,
+  and on Android in light and dark. The iOS 18 simulator has no glass and hides regressions.
+- For each screen you touch, also open the adjacent screens (Home, Settings, Notifications, Qibla)
+  and compare margins (24pt), row spacing and the edge-to-edge background against the screens
+  that were not changed.
+
 ## Required CI validation
 
 Every change must be tested through **both Android and iOS CI**, including platform-specific

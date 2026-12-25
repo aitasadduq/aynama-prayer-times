@@ -12,7 +12,6 @@ struct HomeView: View {
     @State private var model = HomeModel()
     @State private var isPresentingNewProfile = false
     @State private var pagerSelection: Int64?
-    @State private var target: PrayerMarkTarget?
     @State private var saveError = false
     @State private var restoreAfterResize: Int64?
     @Environment(\.isWideLayout) private var isWide
@@ -31,7 +30,7 @@ struct HomeView: View {
             } else {
                 TabView(selection: $pagerSelection) {
                     ForEach(model.pages) { page in
-                        ProfilePageView(page: page, now: model.now) { target = $0 }
+                        ProfilePageView(page: page)
                             .tag(Optional(page.id))
                     }
                 }
@@ -45,7 +44,6 @@ struct HomeView: View {
         .sheet(isPresented: $isPresentingNewProfile) {
             ProfileFormSheet { create($0) }
         }
-        .sheet(item: $target) { PrayerMarkSheet(target: $0) }
         .alert("Couldn't save the profile", isPresented: $saveError) { Button("OK", role: .cancel) {} }
         .onAppear { model.start(); showRequestedProfile() }
         .onDisappear { model.stop() }
@@ -139,14 +137,11 @@ struct HomeView: View {
 
 private struct ProfilePageView: View {
     let page: ProfilePage
-    let now: Date
-    let onMark: (PrayerMarkTarget) -> Void
     @ScaledMetric(relativeTo: .footnote) private var headerSize: CGFloat = 13
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 72
     @ScaledMetric(relativeTo: .title) private var subtitleSize: CGFloat = 32
     @ScaledMetric(relativeTo: .title3) private var rowSize: CGFloat = 20
     @ScaledMetric(relativeTo: .footnote) private var qazaSize: CGFloat = 13
-    @Query private var marks: [QazaRecord]
     @Environment(\.isWideLayout) private var isWide
 
     var body: some View {
@@ -166,33 +161,20 @@ private struct ProfilePageView: View {
     private func ready(_ state: ProfileUiState) -> some View {
         let surface = state.phase.surface
         return GeometryReader { geometry in
-            let outstanding = marks.filter { $0.profileID == state.profile.id && $0.status == .missed }.count
+            // The Qaḍā line is hidden with the Tracker: nothing else in the app can clear it.
             let metrics = HomePageMetrics(size: geometry.size, rows: state.ribbonRows.count,
-                                          hasQaza: outstanding > 0, wide: isWide, headerSize: headerSize,
+                                          hasQaza: false, wide: isWide, headerSize: headerSize,
                                           heroSize: heroSize, subtitleSize: subtitleSize,
                                           rowSize: rowSize, qazaSize: qazaSize)
             let hero = CountdownHero(text: state.countdownText, isElapsed: state.countdownIsElapsed,
                                      prayerName: state.countdownPrayerName, prayerTime: state.countdownPrayerTime,
                                      surface: surface, metrics: metrics)
             let ribbon = PrayerRibbon(rows: state.ribbonRows, surface: surface,
-                                      rowHeight: metrics.rowHeight, fontSize: metrics.rowFont,
-                                      markFontSize: metrics.markFont, scale: metrics.scale) { prayer in
-                if let day = PrayerSchedule.latestPrayerDay(prayer, profile: state.profile, now: now) {
-                    onMark(PrayerMarkTarget(profile: state.profile, prayer: prayer, date: day))
-                }
-            }
-            let qaza = Group {
-                if outstanding > 0 {
-                    Text("\(outstanding) outstanding Qaḍā")
-                        .font(AynamaFont.homeMeta(size: metrics.qazaFont))
-                        .foregroundStyle(surface.foregroundMuted)
-                        .padding(.top, metrics.qazaGap)
-                }
-            }
+                                      rowHeight: metrics.rowHeight, fontSize: metrics.rowFont, scale: metrics.scale)
             Group {
                 if metrics.isWide {
                     // §5 foldable spread: header across the top, the hero centred in its column,
-                    // the full-day timeline filling the other, and the Qaḍā line on the bottom edge.
+                    // the full-day timeline filling the other.
                     VStack(alignment: .leading, spacing: 0) {
                         header(state, metrics: metrics, surface: surface)
                         Spacer().frame(height: metrics.headerGap)
@@ -201,7 +183,6 @@ private struct ProfilePageView: View {
                                 Spacer(minLength: 0)
                                 hero
                                 Spacer(minLength: metrics.heroGap)
-                                qaza
                             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                             ribbon.frame(width: metrics.ribbonWidth)
                         }
@@ -213,7 +194,6 @@ private struct ProfilePageView: View {
                         hero
                         Spacer().frame(height: metrics.heroGap)
                         ribbon
-                        qaza
                         Spacer(minLength: 0)
                     }
                 }
@@ -256,6 +236,7 @@ private struct EmptyProfilesView: View {
     let onCreate: () -> Void
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            Text("🕋").font(.system(size: 44)).accessibilityHidden(true)
             Text("Set up your first prayer profile").font(AynamaFont.displayMD)
             Text("Add a location to see accurate prayer times.").font(AynamaFont.bodyLG)
                 .foregroundStyle(AynamaColor.parchmentMuted)

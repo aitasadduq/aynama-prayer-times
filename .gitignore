@@ -63,6 +63,9 @@ DerivedData/
 ios/App/Info.plist
 ios/App/Aynama.entitlements
 
+# Your own signing team for device builds (see ios/Signing.xcconfig).
+ios/LocalSigning.xcconfig
+
 # Package.resolved is deliberately NOT ignored. Adhan-Swift is pinned exactly, and committing
 # the resolution is what makes a CI checkout reproduce this exact dependency graph.
 scripts/timezone-lookup/*.zip

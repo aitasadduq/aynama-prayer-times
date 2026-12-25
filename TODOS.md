@@ -618,7 +618,6 @@ Run before Play Store submission.
 - [ ] Contrast: saffron text on light surfaces, the Home gradient, dark mode (DS2–DS4)
 - [ ] No Material fallbacks: every type slot defined, and light `onPrimary` set to ink (DS1, DS5)
 - [ ] Watch typography: IBM Plex Sans and Fraunces on the watch (DS36)
-- [ ] Home's Add profile FAB clears the timeline (DS37; check on a device first)
 - [ ] Hijri adjustment lapse fixed (DS7)
 
 **Privacy / legal (see the posture docs)**

@@ -31,8 +31,8 @@ Two modes. The surface tells you which one you're in.
 **Utilitarian screens** (pragmatic clarity, stable surface):
 - Settings (profiles) and the profile sheet
 - Notifications and Adhan voice
-- Tracker (prayer history)
-- Every bottom sheet, including the mark-prayer sheet opened from Home
+- Tracker (prayer history), hidden from navigation for now (§16)
+- Every bottom sheet
 - The widget configuration screen
 - Later: Zakat calculator, Quran reader (text is sacred; the UI serving it is not)
 
@@ -106,12 +106,12 @@ The April table misstated three pairs: ink on parchment (listed 13.8:1, actually
 
 | Phase | Weakest text on Home | Ratio |
 |---|---|---|
-| Asr | Passed rows and Sunrise (`ink-muted` over honey→saffron); the Qaḍā line (ink at 60%) | **2.4–2.8:1** ✗ |
-| Sunrise | Passed Fajr and Sunrise (`ink-muted`); the Qaḍā line | 3.9–4.1:1 ✗ |
-| Fajr | Current Fajr row (`saffron`) | 4.36:1 ✗ |
-| Maghrib | Current Maghrib row (`saffron`) | 4.36:1 ✗ |
-| Dhuhr | Passed rows (`ink-muted`) | 4.63–4.67:1 ✓ (the Qaḍā line, 4.17:1, fails) |
-| Isha | Current Isha row (`saffron`) | 4.90:1 ✓ |
+| Asr | Passed rows and Sunrise (`ink-muted` over honey→saffron) | **2.4–2.8:1** ✗ |
+| Sunrise | Passed Fajr and Sunrise (`ink-muted`) | 3.9–4.1:1 ✗ |
+| Dhuhr | Passed rows (`ink-muted`); the current row (`saffron-ink`) | 4.63–4.67:1 ✓; 4.54–4.92:1 ✓ |
+| Isha | Current Isha row (`saffron`) | 4.85–5.17:1 ✓ |
+
+The current row takes the accent only on Isha and Dhuhr. On Fajr and Maghrib it is parchment, because saffron falls to 3.38:1 and 2.86:1 at one gradient stop (§5).
 
 Tracked as DS3. Any new colour must be checked against ink, parchment, and every gradient stop it can sit on.
 
@@ -125,6 +125,7 @@ Tracked as DS3. Any new colour must be checked against ink, parchment, and every
 | `#6B2E2A` at 90% | Ramadan banner on Home | Reuses the Maghrib oxblood stop; parchment text 6.7:1. Promote to a token or drop (DS19). |
 | `#7A5800` at 90% with `#FFF3CD` text | Qibla calibration banner | Off-palette caution pair, 4.8–6.5:1 (DS19). |
 | Material baseline error `#B3261E`, error container `#F9DEDC` | Delete profile button and swipe-to-delete background | Off-palette (DS19). |
+| `#B3261E` light, `#FF453A` dark | iOS Delete profile in the profile sheet | Off-palette destructive red, matching Android: 5.46:1 on parchment, 5.10:1 on ink. System red is only 2.96:1 on parchment (DS19). |
 
 ### Android: Material 3 colour roles
 
@@ -225,7 +226,7 @@ Android v1 set two changing numbers in proportional Fraunces: the Home countdown
 | `body-lg` | 17 / 1.45 | IBM Plex Sans 400 | `bodyLarge` | Tracker "Today" rows, mark-sheet options, text-field input |
 | `body` | 15 / 1.45 | IBM Plex Sans 400 | `bodyMedium` | Default UI, row labels |
 | `body-sm` | 13 / 1.4 | IBM Plex Sans 500 | `bodySmall` | Metadata, captions, row values |
-| `mono-num` | 17 / 1.0 | IBM Plex Sans 500 | `labelMedium` | Notification-row times, the ✓ mark, "Dismiss" |
+| `mono-num` | 17 / 1.0 | IBM Plex Sans 500 | `labelMedium` | Notification-row times, "Dismiss" |
 
 - Timeline times use the `title` size and weight **in IBM Plex Sans**: Fraunces name, Plex time, same size.
 - `display-md` is Material's `displaySmall`, not `displayMedium`, which is `display-lg`. The former PR #17 N3, withdrawn in this sync, misread this.
@@ -268,7 +269,7 @@ Code builds these ad hoc. PR #12 M8 asks for them to become named styles.
 
 ### Navigation shell (Android)
 
-- A bottom navigation bar with four tabs: **Prayers** (Home, renamed from "Home" in May 2026), **Qibla**, **Tracker**, **Settings**.
+- A bottom navigation bar with three tabs: **Prayers** (Home, renamed from "Home" in May 2026), **Qibla**, **Settings**. The Tracker tab is hidden for now; its screen and data stay in the code (§16).
 - Notifications and Adhan voice are pushed routes inside the Settings tab.
 - The bar is parchment with a parchment-muted indicator (ink and ink-muted in dark mode), and uses filled icons (DS21). Labels are capped at 1.3× font scale.
 - On the Notifications and Adhan voice routes, no tab shows as selected, because selection compares exact routes (DS21).
@@ -286,14 +287,13 @@ Code builds these ad hoc. PR #12 M8 asks for them to become named styles.
 │ -2h 18m                          │  ← display-xl, left-aligned, signed (§19)
 │ Asr · 4:14 PM                    │  ← display-md: the prayer the countdown refers to
 │                                  │
-│  ✓  Fajr                5:12 AM  │  ← passed: muted token, ✓
-│     Sunrise             6:48 AM  │  ← time reference: muted, no mark
-│  ●  Dhuhr              12:55 PM  │  ← current: dot (ink on light phases, saffron on dark)
-│     Asr                 4:14 PM  │  ← upcoming: foreground, no mark
-│     Maghrib             6:57 PM  │
-│     Isha                8:22 PM  │
-│  3 outstanding Qaḍā          (+) │  ← body-sm, 60%, only when > 0; the Add profile FAB (§21)
-│                ● •               │  ← page dots, one per profile
+│ Fajr                    5:12 AM  │  ← passed: muted token
+│ Sunrise                 6:48 AM  │  ← time reference: muted
+│ Dhuhr                  12:55 PM  │  ← current: saffron-ink on Dhuhr, saffron on Isha, else foreground
+│ Asr                     4:14 PM  │  ← upcoming: foreground
+│ Maghrib                 6:57 PM  │
+│ Isha                    8:22 PM  │
+│                ● •           (+) │  ← page dots, one per profile; the Add profile FAB (§21)
 └──────────────────────────────────┘
 ```
 
@@ -310,27 +310,27 @@ Code builds these ad hoc. PR #12 M8 asks for them to become named styles.
 
 **Timeline rows**
 
-On iOS, six rows (seven in Ramadan) fit in the visible Home area above the profile controls and tab bar, including on compact phones. Scale the hero, prayer names, times, row heights and gaps together from the available width and height; do not hide the last prayers below a scroll boundary. Each row has a mark slot, a gap, the name in Fraunces, and the time right-aligned in IBM Plex Sans. Keep the text legible while fitting the full list. States:
+On iOS, six rows (seven in Ramadan) fit in the visible Home area above the profile controls and tab bar, including on compact phones. Scale the hero, prayer names, times, row heights and gaps together from the available width and height; do not hide the last prayers below a scroll boundary. Each row has the name in Fraunces and the time right-aligned in IBM Plex Sans, with no marks. Keep the text legible while fitting the full list. States:
 
-- **Passed:** the phase's muted token (`ink-muted` on light phases, `parchment-muted` on dark phases) at full opacity, with a ✓. The April spec said 60% opacity, but alpha over a gradient was unreadable.
-- **Current:** an 8 dp filled dot. The dot and text are `saffron` on dark phases and `ink` on light phases, because saffron on the light gradients fails contrast (§3).
-- **Upcoming:** the surface foreground, no mark.
-- **Sunrise:** muted, no mark.
-- **Imsak:** Ramadan only, the first row, at Fajr − 10 min. Foreground until it passes, then muted. No mark.
+- **Passed:** the phase's muted token (`ink-muted` on light phases, `parchment-muted` on dark phases) at full opacity. The April spec said 60% opacity, but alpha over a gradient was unreadable.
+- **Current:** the accent only where it meets AA at both gradient stops: `saffron` on Isha, `saffron-ink` on Dhuhr. On Fajr, Sunrise, Asr and Maghrib it is the surface foreground, like the upcoming rows; the countdown above names it (§3).
+- **Upcoming:** the surface foreground.
+- **Sunrise:** muted.
+- **Imsak:** Ramadan only, the first row, at Fajr − 10 min. Foreground until it passes, then muted.
+
+Screen readers hear each prayer's state after its time: "Dhuhr at 12:55 PM, current".
 
 On Friday the Dhuhr row reads Jumuah (§20).
 
 Edge cases:
 - After Isha, Isha stays current until midnight. From midnight to Fajr, the new day's rows are all upcoming.
-- When Isha falls after midnight, Maghrib stays current until Isha. That holds only while Isha's clock time is earlier than Fajr's. Near the June solstice at about 50°N and up, adhan's default rule puts both at the middle of the night (London, 21 June: 01:02), so Home shows Isha as current, and Dhuhr, Asr and Maghrib as passed and markable, from about 1 AM, while the countdown counts up from Fajr (DS31).
+- When Isha falls after midnight, Maghrib stays current until Isha. That holds only while Isha's clock time is earlier than Fajr's. Near the June solstice at about 50°N and up, adhan's default rule puts both at the middle of the night (London, 21 June: 01:02), so Home shows Isha as current, and Dhuhr, Asr and Maghrib as passed, from about 1 AM, while the countdown counts up from Fajr (DS31).
 
-Interaction:
-- Tapping a passed or current prayer opens the mark-prayer sheet for today (§16).
-- Sunrise, Imsak and upcoming rows don't respond to taps.
+Interaction: rows are read-only. Marking prayers from Home is hidden along with the Tracker (§16).
 
-**Qaḍā line.** When the profile has missed prayers: "{n} outstanding Qaḍā", `body-sm` at 60%.
+**Qaḍā line.** Hidden while the Tracker is hidden, because nothing else in the app can show or clear the count. When it returns: "{n} outstanding Qaḍā", `body-sm` at 60%, only when the profile has missed prayers.
 
-The marks stand alone. There is no vertical rule or moving tick to the left of the rows on either phone platform (§9).
+There is no vertical rule or moving tick to the left of the rows on either phone platform (§9).
 
 Never on this list: coloured left borders, cards per row, or row background fills.
 
@@ -340,7 +340,7 @@ Never on this list: coloured left borders, cards per row, or row background fill
 
 - There is one page per profile, in creation order (there's no reordering UI yet).
 - There's no add page. A saffron **Add profile** FAB at the bottom right opens the profile sheet in place (§21).
-- The FAB floats above the bottom edge beside the profile dots. On iOS, the complete timeline fits above those controls on compact phones; Android's FAB overlap remains an open finding (DS37).
+- The dots and the FAB share a bar below the pager on both platforms: dots centred, the FAB at the right margin and vertically centred on the dots. On Android the bar ends 16 dp above the navigation bar. The pager stops above the bar, so the FAB never covers a prayer row, Ramadan's seventh included.
 - Dots sit under the pager, one per profile. The selected dot is 8 dp `saffron`; the others are 5 dp at 30% of the foreground, 6 dp apart.
 - The whole screen takes the active page's phase surface. Paging between profiles in different phases cross-fades over 3 s.
 - Paging never changes the structure; only the times, labels and surface change.
@@ -493,9 +493,10 @@ Unfolding must not change which profile is showing.
 - Prefer platform symbol libraries where neutral (SF Symbols on iOS, Material Symbols on Android) for utilitarian screens. Swap to custom for contemplative screens.
 
 **Android v1:**
-- **Nav bar:** filled Material Icons in both states: Home, Explore, DateRange, Settings (DS21).
+- **Nav bar:** filled Material Icons in both states: Home, Explore, Settings (DS21). DateRange returns with the Tracker.
 - **Utilitarian chrome:** Compose Material Icons: Add, Delete, LocationOn, Place, Notifications, KeyboardArrowRight (chevron), ArrowBack, Check, PlayCircleOutline.
-- **Custom-drawn:** the Qibla arrow, the "N" glyph and its tick, the ribbon's ✓ and current-prayer dot, the tracker's status squares, the radio marks.
+- **Custom-drawn:** the Qibla arrow, the "N" glyph and its tick, the tracker's status squares, the radio marks.
+- **Emoji:** the first-profile screen shows 🕋 (44 pt/sp) above its heading on both platforms, hidden from screen readers. It is the only emoji in the app; don't use it as an ornament elsewhere, and replace it when the Kaaba abstract mark is designed.
 - **Placeholders still in place:**
   - The notification icon is a crescent (DS22, PR #14 V1).
   - There is no launcher icon, so Android shows its generic default (DS8).
@@ -645,14 +646,14 @@ Everything else on this list holds.
 ## 11. Platform Notes
 
 ### iOS
-- The phone app shares Android's four destinations: Prayers, Qibla, Tracker, Settings. Notifications and Adhan voice use native pushes within Settings. Profiles and prayer details use native sheets.
+- The phone app shares Android's three destinations: Prayers, Qibla, Settings. The Tracker is hidden, as on Android. Notifications and Adhan voice use native pushes within Settings. Profiles and prayer details use native sheets.
 - Native tab and navigation bars use the iOS 26 Liquid Glass treatment when built with the iOS 26 SDK. Glass belongs to navigation chrome and utilitarian controls; the prayer ribbon and Qibla instrument remain directly on their phase surfaces. The Settings add button uses tinted glass, with a solid saffron fallback for Reduce Transparency and iOS 17–25.
 - Native glass-button labels use ink or parchment for text contrast. Tab icons and labels share one tint: saffron-ink on light chrome, parchment-muted on dark chrome, where the native saffron label is only 4.03:1. Prayers and Qibla explicitly coordinate tab-bar appearance and tint with their active phase surface; neutral tabs follow the system appearance. The selected glass pill still identifies the active tab. Home scales row spacing and typography to the available page height while respecting Dynamic Type where space allows.
-- Home uses the profile/method and Hijri header, a left-aligned countdown in tabular Fraunces, Fraunces prayer names, and standalone prayer marks. The add control and page dots sit below the prayer list so all prayer times remain visible.
+- Home uses the profile/method and Hijri header, a left-aligned countdown in tabular Fraunces, Fraunces prayer names, and no prayer marks. The add control and page dots sit below the prayer list so all prayer times remain visible.
 - Home uses full ink for secondary text across light phase gradients: `ink-muted` is only 3.60:1 on honey, 1.60:1 on saffron, and 4.43:1 on midday linen. Dark phases use parchment-muted. Neutral parchment screens retain muted ink.
-- Current-prayer text and marks use parchment on Fajr and Maghrib, where saffron falls below AA (3.38:1 on predawn warmth, 2.86:1 on oxblood). Isha retains saffron; light phases use ink. The Qibla arrow keeps its saffron fill with a 1.5 pt outline in that high-contrast phase foreground.
+- Current-prayer text uses saffron on Isha and saffron-ink on Dhuhr. Fajr and Maghrib use parchment, where saffron falls below AA (3.38:1 on predawn warmth, 2.86:1 on oxblood); Sunrise and Asr use ink. The Qibla arrow keeps its saffron fill with a 1.5 pt outline in that high-contrast phase foreground.
 - Settings, Tracker, notifications and profile/mark sheets follow the system appearance on warm ink or parchment. Rows expand with Dynamic Type. Historical on-time marking is disabled outside the actual prayer window; marks use the profile's calendar day.
-- Location search uses the native geocoder, with current-location and manual-coordinate alternatives. A detected time zone is retained when its toggle is off. Profile sheets include the per-profile Hijri adjustment.
+- Location search uses the native geocoder, with a current-location alternative and no manual coordinates (§17). A detected time zone is retained when its toggle is off. Profile sheets include the per-profile Hijri adjustment.
 - Qibla uses true heading when available, with the saved default-profile coordinates as a location fallback. A simulator or device without a compass shows a labelled bearing from true north instead of a false live alignment hint.
 - Prayer alerts implement the profile-scoped offset/fixed-time controls, reminders, Ramadan Imsak, the 60-slot budget (§24), foreground refill and opportunistic background refresh. Notification taps return to the relevant Prayers page. iOS owns sound/vibration policy. As on Android, adhan recordings are not bundled; the picker says that alerts currently use the system sound (or silent for None). Widget and Live Activity extensions remain future work (§23).
 - Liquid Glass surfaces allowed on utilitarian screens (Settings modals, share sheets). Do not apply Liquid Glass over contemplative time-of-day surfaces — the effect clashes.
@@ -1005,6 +1006,8 @@ The two modes:
 
 ## 16. Prayer History View
 
+**Hidden for now.** The Tracker tab, Home's tap-to-mark and Home's Qaḍā line are hidden on both phone platforms. The screen, its data and the mark sheet stay in the code; this section describes them as built.
+
 **Surface:** utilitarian — stable parchment (light) or ink (dark), no time-of-day cycle. Left-aligned with 24 dp side margins and a 16 dp top.
 
 **Profile:** the default profile (§5). There's no profile switcher on this screen. Home's mark sheet saves under whichever profile page is showing, so marks made on any other page never reach the Tracker (DS34).
@@ -1128,6 +1131,8 @@ Squares, not circles. That keeps clear of circular-ring territory (§10) and rea
 
 A `ModalBottomSheet` that opens **fully expanded**. The fields scroll, and Save and Delete stay pinned below them. It replaced the architecture plan's original full-screen flow (§21).
 
+iOS uses the same fields in the same order, with no section headings and no manual coordinate entry. Only the look is native: a grouped form with Liquid Glass chrome, Cancel and Save in the navigation bar, segmented controls for the Asr school and Hijri adjustment, and Delete profile in the AA destructive red (§3).
+
 ```
 New profile                                      ← display-md ("Edit profile" when editing)
 [ Name                                     ]     ← outlined field; empty, no length limit
@@ -1148,11 +1153,11 @@ Shifts the Hijri date and Ramadan for local moon sighting. …
 **Name.** The field starts empty, with no "Home" or "Profile 2" pre-fill, and there's no 20-character limit.
 
 **Location**
-- **Search** uses the platform `Geocoder`. Results appear as "City, Country" rows under the field. With no results the list just stays empty; there's no "No cities found" message.
+- **Search** uses the platform geocoder. Results appear as "City, Country" rows under the field. A `body-sm` muted line under the field says "Finding locations…" while a search runs, "No places match that name." when nothing matches, and "Couldn't search right now. Check your connection, or use your current location." when the geocoder fails or times out. Both platforms show the same messages.
 - **"Use current location"** asks for approximate location and fills in the device's last known position. It is a one-time fill: it doesn't create a GPS profile that follows the device.
-- **"Change"** reopens an empty search (PR #15 M5).
+- **"Change"** reopens an empty search (PR #15 M5). Save stays disabled until a result or the current location is picked, so a half-typed city never saves the old location. "Keep previous location" closes the search and keeps the saved one.
 
-**Location labels.** City search and current-location selection show and save "City, Country". Reverse-geocode a device fix to name it. Fall back to a named district or region when a city is unavailable. Coordinates remain internal calculation data, except in the explicitly expanded manual-coordinate editor on iOS. A failed lookup never reveals coordinates or prevents saving a valid location.
+**Location labels.** City search and current-location selection show and save "City, Country". Reverse-geocode a device fix to name it. Fall back to a named district or region when a city is unavailable. Coordinates remain internal calculation data and are never typed or shown. A failed lookup never reveals coordinates or prevents saving a valid location.
 
 **Calculation method.** A dropdown listing Muslim World League, ISNA, Umm al-Qurā, Egyptian, Karachi, Dubai, Moon Sighting Committee, Kuwait, Qatar and Singapore. The default is Muslim World League. The architecture plan's default was ISNA, and it planned a short description for each method.
 
@@ -1400,8 +1405,8 @@ rather than mapped per prayer, so the abbreviation cannot drift from the label i
 
 ### Entry point
 
-A saffron FAB sits at the bottom-right of the **Prayers** screen, clear of the dot indicator
-and the bottom nav. Icon only (`Add`), `Ink` on `Saffron` — the same treatment the Settings
+A saffron FAB sits at the bottom-right of the **Prayers** screen, in the bar with the dot
+indicator below the pager (§5), clear of the prayer rows and the bottom nav. Icon only (`Add`), `Ink` on `Saffron` — the same treatment the Settings
 profile list already uses, so the affordance reads as one thing in two places.
 
 ### The flow
@@ -1657,7 +1662,7 @@ Loading is never a shimmer (§8).
 | State | Treatment |
 |---|---|
 | Loading | Plain `ink` surface. |
-| No profiles | `ink` surface, without a placeholder mark or ornament. "Set up your first prayer profile" in `title`, parchment. "Add a location to see accurate prayer times." in `body`, parchment at 60%. A "Create profile" button, saffron with an ink label, opens the profile sheet in place (§21). |
+| No profiles | `ink` surface. A 🕋 (44 pt/sp, hidden from screen readers) above "Set up your first prayer profile" in `title`, parchment. "Add a location to see accurate prayer times." in `body`, parchment at 60%. A "Create profile" button, saffron with an ink label, opens the profile sheet in place (§21). |
 | Error | `ink` surface, "Something went wrong" and the raw exception message. There's no specific cause and no way to recover (DS24). |
 | A page with no times today (polar day or night) | That page only, on the Isha surface. The profile name in `body-sm`. "No prayer times today" in `display-md`. Then, in `body` at 70%: "The sun doesn't fully rise or set at this location today, so there are no times to calculate from. This happens inside the polar circles around midsummer and midwinter. Other profiles are unaffected." |
 
@@ -1684,12 +1689,12 @@ Loading is never a shimmer (§8).
 | Surface | State | Treatment |
 |---|---|---|
 | Notifications | Permission denied, master off, or a polar profile | §15. |
-| Profile sheet | No location results | Nothing shown. No finding tracks this yet; PR #15 M6 covers the missing loading indicator. |
+| Profile sheet | Searching, no location results, or a failed search | A `body-sm` status line under the field (§17). |
 | Profile sheet | No location fix | Nothing happens (PR #15 M2). |
 | Widgets | No profile, or no times | §25. |
 | Watch | No profiles, or no times | "No profiles yet", saying to open aynama on the phone (or, after a sync, to add a profile there). "No times today" for a polar day. "Phone not seen recently" under the countdown when the sync is stale. |
 
-Empty states use a plain-language heading, one primary action, and at most one sentence of context. Include a visual only when it conveys useful information; the first-profile screen starts with its heading.
+Empty states use a plain-language heading, one primary action, and at most one sentence of context. Include a visual only when it conveys useful information. The first-profile screen's 🕋 is the one exception: it says what the app is for before any text does (§6).
 
 ---
 
@@ -1727,7 +1732,6 @@ Where the shipped Android app stands against this document's rules. Each gap has
 | §5 — Maghrib holds until an after-midnight Isha | ✗ Near the June solstice at about 50°N and up, Isha shows as current from about 1 AM. | DS31 |
 | §16 — the Tracker shows the prayers marked on Home | ✗ Marks on other profile pages never reach it. | DS34 |
 | §15 — rows show the current alert time | ✗ They show the time from when the screen opened. | DS35 |
-| §21 — the FAB stays clear of the content | ? It likely covers part of the Isha time on shorter phones. | DS37 |
 
 ✗ = breach · ~ = partial · ? = unverified or needs a decision
 
